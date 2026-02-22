@@ -1,3 +1,6 @@
 spring:
   application:
     name: converter
+
+kafka:
+  server: 9092:9092
