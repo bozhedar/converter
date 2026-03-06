@@ -1,5 +1,7 @@
 package com.example.converter.kafka;
 
+import com.example.converter.dto.PathDto;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.LongSerializer;
@@ -17,17 +19,20 @@ import java.util.Map;
 @Configuration
 public class KafkaConfig {
 
+    @Value("${kafka.topics.non-processed-path-topic}")
+    private String nonProcessedPathTopic;
+    @Value("${kafka.topics.processed-path-topic}")
+    private String processedPathTopic;
     @Value("${kafka.server}")
     private String kafkaServer;
 
     @Bean
-    NewTopic nonProcessedPathTopic() {
-        return new NewTopic("non-processed-path-topic", 1, (short) 1);
+    public NewTopic nonProcessedPathTopic() {
+        return new NewTopic(nonProcessedPathTopic, 1, (short) 1);
     }
-
     @Bean
-    NewTopic pdfProcessedPathTopic() {
-        return new NewTopic("pdf-processed-path-topic", 1, (short) 1);
+    public NewTopic pdfProcessedPathTopic() {
+        return new NewTopic(processedPathTopic, 1, (short) 1);
     }
 
     @Bean
@@ -38,17 +43,17 @@ public class KafkaConfig {
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,
                 LongSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
-                StringSerializer.class);
+                JsonSerializer.class);
         return props;
     }
 
     @Bean
-    public ProducerFactory<Long, String> producerFactory() {
+    public ProducerFactory<Long, PathDto> producerFactory() {
         return new DefaultKafkaProducerFactory<>(producerConfigs());
     }
 
     @Bean
-    public KafkaTemplate<Long, String> kafkaTemplate() {
+    public KafkaTemplate<Long, PathDto> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
     }
 }

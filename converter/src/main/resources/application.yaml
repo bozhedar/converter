@@ -1,6 +1,25 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: converter
+  docker:
+    compose:
+      enabled: true
+      file: converter/compose.yaml
+      lifecycle-management: start-and-stop
 
 kafka:
   server: 9092:9092
+  group_id: file_path
+  topics:
+    non-processed-path-topic: non-processed-path-topic
+    processed-path-topic: processed-path-topic
+
+minio:
+  user: ${MINIO_ROOT_USER:userminio}
+  password: ${MINIO_ROOT_PASSWORD:minio123}
+  port: ${MINIO_API_PORT:9000}
+  buckets:
+    pdf-bucket: "pdf-bucket"
+    non-pdf-bucket: "non-pdf-bucket"
