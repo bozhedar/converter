@@ -1,5 +1,5 @@
 package com.example.converter.converters;
 
-public interface Conversion {
+public interface Converter {
     void convert(String fileName);
 }

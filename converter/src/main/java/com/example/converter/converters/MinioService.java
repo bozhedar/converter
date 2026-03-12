@@ -1,5 +1,6 @@
 package com.example.converter.converters;
 
+import com.example.converter.kafka.KafkaProducer;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -13,13 +14,14 @@ import java.util.Set;
 
 @RequiredArgsConstructor
 @Getter
-public abstract class FileConverter implements Conversion {
+public abstract class MinioService {
     protected Set<String> supportedFileExtensions;
     @Value("${minio.buckets.non-pdf-bucket}")
     protected String sourceBucket;
     @Value("${minio.buckets.pdf-bucket}")
     protected String targetBucket;
-    protected MinioClient minioClient;
+    protected final MinioClient minioClient;
+    protected final KafkaProducer kafkaProducer;
 
     protected InputStream readFromBucket(String objectName) throws Exception {
         return minioClient.getObject(

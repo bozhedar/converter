@@ -1,11 +1,11 @@
 package com.example.converter.kafka;
 
-import com.example.converter.dto.PathDto;
+import com.example.converter.event.ErrorEvent;
+import com.example.converter.event.FileConversionEvent;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.LongSerializer;
-import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,10 +19,13 @@ import java.util.Map;
 @Configuration
 public class KafkaConfig {
 
-    @Value("${kafka.topics.non-processed-path-topic}")
+    @Value("${kafka.topics.pdf-converter-topic}")
     private String nonProcessedPathTopic;
-    @Value("${kafka.topics.processed-path-topic}")
+    @Value("${kafka.topics.success-converter-topic}")
     private String processedPathTopic;
+    @Value("${kafka.topics.error-converter-topic}")
+    private String errorTopic;
+
     @Value("${kafka.server}")
     private String kafkaServer;
 
@@ -33,6 +36,10 @@ public class KafkaConfig {
     @Bean
     public NewTopic pdfProcessedPathTopic() {
         return new NewTopic(processedPathTopic, 1, (short) 1);
+    }
+    @Bean
+    public NewTopic errorTopic() {
+        return new NewTopic(errorTopic, 1, (short) 1);
     }
 
     @Bean
@@ -48,12 +55,22 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<Long, PathDto> producerFactory() {
+    public ProducerFactory<Long, FileConversionEvent> producerFactory() {
         return new DefaultKafkaProducerFactory<>(producerConfigs());
     }
 
     @Bean
-    public KafkaTemplate<Long, PathDto> kafkaTemplate() {
+    public KafkaTemplate<Long, FileConversionEvent> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public ProducerFactory<Long, ErrorEvent> errorProducerFactory() {
+        return new DefaultKafkaProducerFactory<>(producerConfigs());
+    }
+
+    @Bean
+    public KafkaTemplate<Long, ErrorEvent> errorKafkaTemplate() {
+        return new KafkaTemplate<>(errorProducerFactory());
     }
 }

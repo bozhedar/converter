@@ -1,13 +1,17 @@
 package com.example.converter.converters;
 
-import com.example.converter.exception.ConversionException;
+import com.example.converter.event.ErrorEvent;
+import com.example.converter.event.FileConversionEvent;
+import com.example.converter.kafka.KafkaProducer;
 import com.lowagie.text.Document;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfWriter;
+import io.minio.MinioClient;
 import lombok.Getter;
+import org.apache.commons.io.FilenameUtils;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -18,21 +22,30 @@ import java.util.Set;
 
 @Component
 @Getter
-public class TxtConverter extends FileConverter {
-    private final Set<String> supportedFileExtensions = Set.of("txt");
+public class TxtConverter extends MinioService implements Converter {
+
+    public TxtConverter(MinioClient minioClient, KafkaProducer kafkaProducer) {
+        super(minioClient, kafkaProducer);
+        this.supportedFileExtensions = Set.of("txt");
+    }
+
 
     @Override
     public void convert(String fileName) {
-        try (InputStream txtStream = readFromBucket(fileName)) {
+        String extension = FilenameUtils.getExtension(fileName);
 
-            byte[] pdfData = convertToPdf(txtStream);
+        if (supportedFileExtensions.contains(extension)) {
+            try (InputStream txtStream = readFromBucket(fileName)) {
 
-            String pdfFileName = fileName.replace(".txt", ".pdf");
-            writeToBucket(pdfFileName, pdfData);
+                byte[] pdfData = convertToPdf(txtStream);
 
+                String pdfFileName = fileName.replace(".txt", ".pdf");
+                writeToBucket(pdfFileName, pdfData);
+                kafkaProducer.sendToProcessedPath(new FileConversionEvent(pdfFileName));
 
-        } catch (Exception e) {
-            throw new ConversionException("Conversion failed: " + fileName);
+            } catch (Exception e) {
+                kafkaProducer.sendToErrorTopic(new ErrorEvent(e.getMessage()));
+            }
         }
     }
 

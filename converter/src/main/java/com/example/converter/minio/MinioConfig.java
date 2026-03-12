@@ -34,14 +34,6 @@ public class MinioConfig {
                 .endpoint("http://localhost:" + port)
                 .build();
 
-        minioClient.makeBucket(MakeBucketArgs.builder()
-                .bucket(NON_PDF_BUCKET_NAME)
-                .build());
-
-        minioClient.makeBucket(MakeBucketArgs.builder()
-                .bucket(PDF_BUCKET_NAME)
-                .build());
-
         return minioClient;
     }
 
