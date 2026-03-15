@@ -1,29 +1,28 @@
 package com.example.converter.converters;
 
-import com.example.converter.kafka.KafkaProducer;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.Set;
 
 @RequiredArgsConstructor
 @Getter
-public abstract class MinioService {
-    protected Set<String> supportedFileExtensions;
-    @Value("${minio.buckets.non-pdf-bucket}")
-    protected String sourceBucket;
-    @Value("${minio.buckets.pdf-bucket}")
-    protected String targetBucket;
-    protected final MinioClient minioClient;
-    protected final KafkaProducer kafkaProducer;
+@Service
+public class MinioService {
 
-    protected InputStream readFromBucket(String objectName) throws Exception {
+    @Value("${minio.buckets.non-pdf-bucket}")
+    private String sourceBucket;
+    @Value("${minio.buckets.pdf-bucket}")
+    private String targetBucket;
+    private final MinioClient minioClient;
+
+    public InputStream readFromBucket(String objectName) throws Exception {
         return minioClient.getObject(
                 GetObjectArgs.builder()
                         .bucket(sourceBucket)
@@ -32,7 +31,7 @@ public abstract class MinioService {
         );
     }
 
-    protected void writeToBucket(String objectName, byte[] data) throws Exception {
+    public void writeToBucket(String objectName, byte[] data) throws Exception {
         minioClient.putObject(
                 PutObjectArgs.builder()
                         .bucket(targetBucket)

@@ -17,6 +17,7 @@ import io.minio.errors.ServerException;
 import io.minio.errors.XmlParserException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.stereotype.Component;
 
@@ -29,46 +30,45 @@ import java.util.Set;
 
 @Component
 @Getter
-public class ImageConverter extends MinioService implements Converter {
-
-
-    public ImageConverter(MinioClient minioClient, KafkaProducer kafkaProducer) {
-        super(minioClient, kafkaProducer);
-        this.supportedFileExtensions = Set.of("jpg", "png");
-    }
+@Slf4j
+@RequiredArgsConstructor
+public class ImageConverter implements Converter {
+    private final Set<String> supportedFileExtensions = Set.of("jpg", "png");
+    private final MinioService minioService;
+    private final KafkaProducer kafkaProducer;
 
     @Override
     public void convert(String fileName) {
         String extension = FilenameUtils.getExtension(fileName);
+        log.debug("Converting file: {}", fileName);
 
-        if (supportedFileExtensions.contains(extension)) {
-            try {
-                byte[] imageData = minioClient.getObject(
-                        GetObjectArgs.builder()
-                                .bucket(sourceBucket)
-                                .object(fileName)
-                                .build()
-                ).readAllBytes();
-
-                Document document = new Document();
+            try(InputStream inputStream = minioService.readFromBucket(fileName);
                 ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+                Document document = new Document()) {
+
+                byte[] imageData = inputStream.readAllBytes();
+                log.debug("File read: {}", fileName);
+
                 PdfWriter.getInstance(document, outputStream);
                 Image image = Image.getInstance(imageData);
+                document.open();
                 document.add(image);
-                document.close();
 
-                String pdfFileName = fileName.replace(extension, ".pdf");
-                writeToBucket(pdfFileName, outputStream.toByteArray());
+                String pdfFileName = fileName.replace("." + extension, ".pdf");
+                minioService.writeToBucket(pdfFileName, outputStream.toByteArray());
 
+                log.debug("Written file: {}", fileName);
                 kafkaProducer.sendToProcessedPath(new FileConversionEvent(pdfFileName));
             } catch (Exception e) {
+                log.error("Error while converting file extension: {}", e.getMessage());
                 kafkaProducer.sendToErrorTopic(new ErrorEvent(e.getMessage()));
             }
 
-        }
     }
 
-
-
+    @Override
+    public boolean isSupportedFileExtensions(String fileExtension) {
+        return supportedFileExtensions.contains(fileExtension);
+    }
 
 }

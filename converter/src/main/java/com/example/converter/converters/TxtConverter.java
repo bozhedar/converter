@@ -11,6 +11,8 @@ import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfWriter;
 import io.minio.MinioClient;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.stereotype.Component;
 
@@ -22,31 +24,37 @@ import java.util.Set;
 
 @Component
 @Getter
-public class TxtConverter extends MinioService implements Converter {
-
-    public TxtConverter(MinioClient minioClient, KafkaProducer kafkaProducer) {
-        super(minioClient, kafkaProducer);
-        this.supportedFileExtensions = Set.of("txt");
-    }
-
+@Slf4j
+@RequiredArgsConstructor
+public class TxtConverter implements Converter {
+    private final Set<String> supportedFileExtensions = Set.of("txt");
+    private final KafkaProducer kafkaProducer;
+    private final MinioService minioService;
 
     @Override
     public void convert(String fileName) {
         String extension = FilenameUtils.getExtension(fileName);
+        log.debug("Converting file extension: {}", extension);
 
-        if (supportedFileExtensions.contains(extension)) {
-            try (InputStream txtStream = readFromBucket(fileName)) {
+        try (InputStream txtStream = minioService.readFromBucket(fileName)) {
+            log.debug("Converting file stream: {}", fileName);
+            byte[] pdfData = convertToPdf(txtStream);
 
-                byte[] pdfData = convertToPdf(txtStream);
+            String pdfFileName = fileName.replace("." + extension, ".pdf");
+            minioService.writeToBucket(pdfFileName, pdfData);
+            log.debug("Written file: {}", fileName);
 
-                String pdfFileName = fileName.replace(".txt", ".pdf");
-                writeToBucket(pdfFileName, pdfData);
-                kafkaProducer.sendToProcessedPath(new FileConversionEvent(pdfFileName));
-
-            } catch (Exception e) {
-                kafkaProducer.sendToErrorTopic(new ErrorEvent(e.getMessage()));
-            }
+            kafkaProducer.sendToProcessedPath(new FileConversionEvent(pdfFileName));
+        } catch (Exception e) {
+            log.error("Error while converting file extension: {}", e.getMessage());
+            kafkaProducer.sendToErrorTopic(new ErrorEvent(e.getMessage()));
         }
+
+    }
+
+    @Override
+    public boolean isSupportedFileExtensions(String fileExtension) {
+        return supportedFileExtensions.contains(fileExtension);
     }
 
     private byte[] convertToPdf(InputStream txtStream) throws IOException {

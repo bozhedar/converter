@@ -3,6 +3,7 @@ package com.example.converter.kafka;
 import com.example.converter.event.ErrorEvent;
 import com.example.converter.event.FileConversionEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
@@ -11,17 +12,17 @@ import org.springframework.stereotype.Component;
 public class KafkaProducer {
     private final KafkaTemplate<Long, FileConversionEvent> kafkaTemplate;
     private final KafkaTemplate<Long, ErrorEvent> errorKafkaTemplate;
-
-    public void sendToNonProcessedPath(FileConversionEvent event) {
-        kafkaTemplate.send("${kafka.topics.non-processed-path-topic}", event);
-    }
+    @Value("${kafka.topics.success-converter-topic}")
+    private String processedPathTopic;
+    @Value("${kafka.topics.error-converter-topic}")
+    private String errorTopic;
 
     public void sendToProcessedPath(FileConversionEvent event) {
-        kafkaTemplate.send("${kafka.topics.processed-path-topic}", event);
+        kafkaTemplate.send(processedPathTopic, event);
     }
 
     public void sendToErrorTopic(ErrorEvent event) {
-        errorKafkaTemplate.send("${kafka.topics.error-topic}", event);
+        errorKafkaTemplate.send(errorTopic, event);
     }
 
 }

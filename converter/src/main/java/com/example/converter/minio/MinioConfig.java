@@ -28,13 +28,10 @@ public class MinioConfig {
     public MinioClient minioClient(
     ) throws Exception {
 
-
-        var minioClient = MinioClient.builder()
+        return MinioClient.builder()
                 .credentials(username, password)
                 .endpoint("http://localhost:" + port)
                 .build();
-
-        return minioClient;
     }
 
     @Bean
