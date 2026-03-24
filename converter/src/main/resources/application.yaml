@@ -9,6 +9,22 @@ spring:
       file: converter/compose.yaml
       lifecycle-management: start-and-stop
 
+
+server:
+  port: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8081/eureka
+
+logging:
+  level:
+    com:
+      netflix:
+        eureka: OFF
+        discovery: OFF
+
 kafka:
   server: 9092:9092
   group_id: file_path
